@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bayesian Reasoning Playground</title>
+<style>
+:root{
+  --bg:#ffffff; --bg2:#f8fafc; --panel:#ffffff; --panel2:#f6f8fc; --panel3:#edf1f8;
+  --line:#dbe2ee; --line2:#c2cde0; --text:#0f172a; --muted:#475569; --dim:#64748b;
+  --ok:#059669; --warn:#b45309; --bad:#e11d48; --info:#2563eb; --violet:#7c3aed;
+  --accent:#0891b2; --accent-ink:#ffffff; --radius:14px;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --bottomH:250px;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#fff;
+  color:var(--text);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,h3,h4{margin:0}
+a{color:var(--accent)}
+[hidden]{display:none!important}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#c2cde0;border-radius:8px}::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- landing ---------- */
+#landing{height:100%;overflow:auto;padding:34px clamp(16px,4vw,56px) 40px}
+.hero{max-width:1180px;margin:0 auto 26px}
+.brand{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+.hero h1{font-size:clamp(28px,4.2vw,48px);line-height:1.05;letter-spacing:-.02em;margin:12px 0 10px;font-weight:800;
+  color:#0f172a}
+.hero p{max-width:780px;color:var(--muted);font-size:16px;margin:0}
+.threeq{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.threeq div{background:rgba(15,23,42,.04);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;color:var(--text)}
+.threeq b{color:var(--accent);margin-right:6px}
+.cards{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.card{--c:var(--accent);position:relative;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;overflow:hidden;
+  display:flex;flex-direction:column;transition:transform .25s,border-color .25s,box-shadow .25s;cursor:pointer}
+.card:hover,.card:focus-visible{transform:translateY(-4px);border-color:var(--c);box-shadow:0 18px 50px -20px var(--c);outline:none}
+.card .art{height:168px;background:radial-gradient(240px 120px at 50% 0%,color-mix(in srgb,var(--c) 22%,transparent),transparent 70%),#f8fafc;border-bottom:1px solid var(--line)}
+.card .art svg{width:100%;height:100%;display:block}
+.card .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:10px;flex:1}
+.card .num{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--c);font-weight:700}
+.card h2{font-size:20px;letter-spacing:-.01em}
+.card p{margin:0;color:var(--muted);font-size:13.5px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c) 45%,var(--line));color:color-mix(in srgb,var(--c) 75%,#000);background:color-mix(in srgb,var(--c) 10%,transparent)}
+.launch{margin-top:auto;align-self:flex-start;background:var(--c);color:#fff;border:0;font-weight:700;padding:9px 16px;border-radius:10px;display:inline-flex;gap:8px;align-items:center}
+.launch:hover{filter:brightness(1.1)}
+.foot{max-width:1180px;margin:22px auto 0;color:var(--dim);font-size:12px}
+
+/* ---------- workspace ---------- */
+#ws{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) var(--bottomH);gap:10px;padding:10px 12px 12px}
+#ws.collapsed{--bottomH:44px}
+.wsbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px}
+.wsbar .back{background:transparent;border:1px solid var(--line2);border-radius:9px;padding:6px 11px;color:var(--muted)}
+.wsbar .back:hover{color:var(--text);border-color:var(--accent)}
+.wstitle{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;min-width:0}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.pills{display:flex;gap:4px;margin-left:6px}
+.pills button{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:4px 9px;font-size:12px}
+.pills button.on{border-color:var(--accent);color:var(--text);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.transport{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{background:var(--panel3);border:1px solid var(--line2);border-radius:9px;padding:7px 12px;display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px;color:var(--text);transition:background .15s,transform .1s}
+.btn:hover{background:#e3e9f5}.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.sm{padding:4px 9px;font-size:12px;font-weight:600}
+.btn.ghost{background:transparent}
+.speed{background:var(--panel3);color:var(--text);border:1px solid var(--line2);border-radius:9px;padding:6px 8px;font:inherit;font-size:12.5px}
+.prog{display:flex;flex-direction:column;gap:3px;min-width:170px;max-width:290px}
+.prog .lbl{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog .bar{height:5px;background:var(--line);border-radius:4px;overflow:hidden}
+.prog .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .35s}
+
+.wsgrid{display:grid;grid-template-columns:280px minmax(0,1fr) 340px;gap:10px;min-height:0}
+.pane{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:var(--radius);overflow:auto;min-height:0}
+.pane>h3,.bblock>h4{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.pane>h3{position:sticky;top:0;z-index:3;padding:11px 14px;background:linear-gradient(180deg,var(--panel2),var(--panel));border-bottom:1px solid var(--line)}
+#controls{padding:12px 14px 18px}
+#stageWrap{padding:8px;background:#fff}
+#stageWrap svg.stage{width:100%;height:auto;display:block;border-radius:10px}
+.isec{border-bottom:1px solid var(--line)}
+.isec>h4{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);padding:9px 14px 4px;font-weight:700}
+.ibody{padding:2px 14px 10px;font-size:12.5px;max-height:230px;overflow:auto;color:var(--text)}
+#i-trace{max-height:300px}
+.ibody:empty::before{content:'—';color:var(--dim)}
+.tr{display:flex;gap:8px;padding:5px 0 5px 7px;border-bottom:1px dashed rgba(15,23,42,.09);border-left:3px solid transparent;margin-left:-3px;animation:slidein .35s}
+.tr .n{flex:none;width:20px;height:20px;border-radius:50%;background:var(--panel3);color:var(--muted);font-size:11px;display:grid;place-items:center;font-weight:700}
+.tr.match{border-left-color:var(--warn)}.tr.fire{border-left-color:var(--ok)}.tr.elim{border-left-color:var(--bad)}.tr.info{border-left-color:var(--info)}.tr.final{border-left-color:var(--violet)}
+@keyframes slidein{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px dotted rgba(15,23,42,.09)}
+.kv span:first-child{color:var(--muted)}
+.mono{font-family:var(--mono);font-size:11.5px}
+.pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;border:1px solid var(--line2);background:var(--panel3);margin:1px 2px 1px 0;white-space:nowrap}
+.pill.ok{border-color:var(--ok);color:var(--ok)}.pill.warn{border-color:var(--warn);color:var(--warn)}.pill.bad{border-color:var(--bad);color:var(--bad)}.pill.info{border-color:var(--info);color:var(--info)}.pill.vio{border-color:var(--violet);color:var(--violet)}
+table.t{width:100%;border-collapse:collapse;font-size:11.5px;margin:4px 0}
+table.t th{color:var(--muted);text-align:left;font-weight:600;padding:3px 5px;border-bottom:1px solid var(--line)}
+table.t td{padding:3px 5px;border-bottom:1px dotted rgba(15,23,42,.09);vertical-align:top}
+table.t tr.hi td{background:rgba(52,211,153,.12)}table.t tr.lo td{color:var(--dim);text-decoration:line-through}
+.ruleli{padding:4px 6px;margin:3px 0;border-radius:8px;border:1px solid transparent;font-size:12px;color:var(--muted)}
+.ruleli b{color:var(--text)}
+.ruleli.match{border-color:var(--warn);background:rgba(251,191,36,.08);color:var(--text)}
+.ruleli.fired{border-color:var(--ok);background:rgba(52,211,153,.1);color:var(--text)}
+
+.bottom{display:grid;grid-template-columns:1.25fr 1.25fr 1fr 1fr;gap:10px;min-height:0}
+#ws.collapsed .bottom{display:none}
+.bwrap{position:relative;min-height:0;display:flex;flex-direction:column}
+.bblock{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;overflow:auto;min-height:0;font-size:13px}
+.bblock>h4{margin-bottom:8px;color:var(--accent)}
+.btoggle{position:absolute;right:6px;top:-2px}
+.mcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}
+.mc{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.mc .k{font-size:11px;color:var(--muted)}.mc .v{font-size:18px;font-weight:800;letter-spacing:-.01em}.mc .s{font-size:11px;color:var(--dim)}
+.mc.good .v{color:var(--ok)}.mc.bad .v{color:var(--bad)}.mc.warn .v{color:var(--warn)}
+.qa{display:flex;flex-direction:column;gap:8px}
+.qa div{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12.5px}
+.qa b{display:block;color:var(--accent);font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.explain p{margin:0 0 8px}
+.explain ul{margin:4px 0 8px;padding-left:18px}
+.concepts{display:flex;flex-wrap:wrap;gap:6px}
+.concepts .term{border:1px solid var(--line2);background:var(--panel2);border-radius:8px;padding:3px 9px;font-size:12px}
+.term{border-bottom:1px dotted var(--accent);cursor:help}
+.empty{color:var(--dim);font-style:italic}
+
+/* controls */
+.sec{margin:0 0 16px}
+.sec>.sh{display:flex;align-items:center;justify-content:space-between;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 9px;padding-bottom:5px;border-bottom:1px solid var(--line)}
+.field{margin:0 0 12px}
+.field>.lbl{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--muted);margin-bottom:5px}
+.field>.lbl b{color:var(--text);font-weight:700}
+.seg{display:flex;flex-wrap:wrap;gap:5px}
+.seg button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12px;color:var(--muted);transition:all .15s}
+.seg button:hover{border-color:var(--line2);color:var(--text)}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+html{color-scheme:light}
+input[type=range]{width:100%;margin:6px 0;-webkit-appearance:none;appearance:none;height:6px;border-radius:4px;background:#d5ddea;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 0 0 1px var(--accent),0 1px 3px rgba(15,23,42,.3);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 0 0 1px var(--accent);cursor:pointer}
+input[type=range]:focus-visible{box-shadow:0 0 0 3px rgba(8,145,178,.25)}
+select.sel,input.num{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:12.5px}
+.tgl{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);cursor:pointer}
+.tgl input{accent-color:var(--accent)}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.hint{font-size:11.5px;color:var(--dim);margin:4px 0 0}
+.note{font-size:12px;color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:0 0 12px}
+.badge{display:inline-block;font-size:10px;letter-spacing:.08em;font-weight:800;padding:2px 7px;border-radius:5px;text-transform:uppercase}
+.badge.obs{background:rgba(96,165,250,.18);color:var(--info);border:1px solid var(--info)}
+.badge.sim{background:rgba(251,191,36,.12);color:var(--warn);border:1px dashed var(--warn)}
+.txlist{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.tx{display:flex;align-items:center;gap:6px;padding:4px 7px;border-bottom:1px solid rgba(15,23,42,.07);cursor:pointer;font-size:11.5px}
+.tx.edit{background:rgba(251,191,36,.1);outline:1px solid var(--warn)}
+.tx input{accent-color:var(--accent)}
+.tx .id{width:26px;color:var(--muted);font-weight:700}
+.tx svg{width:18px;height:18px;flex:none}
+.tx .ico{display:flex;gap:1px;flex-wrap:wrap;flex:1}
+.palette{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.palette button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:3px;aspect-ratio:1;display:grid;place-items:center}
+.palette button svg{width:24px;height:24px}
+.palette button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent)}
+#tip{position:fixed;z-index:50;max-width:290px;background:#0f172a;border:1px solid var(--accent);color:#f1f5f9;padding:8px 11px;border-radius:10px;font-size:12.5px;line-height:1.4;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;transition:opacity .12s}
+#tip.on{opacity:1}
+
+/* svg helpers */
+svg text{font-family:var(--sans)}svg.stage{fill:var(--text)}
+svg .mut{fill:var(--muted)}svg .dim{fill:var(--dim)}
+svg .mono{font-family:var(--mono)}
+.flowdash{stroke-dasharray:6 6;animation:dashmove 1s linear infinite}
+@keyframes dashmove{to{stroke-dashoffset:-12}}
+.spin{animation:spin 6s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pulse{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+.glowp{animation:glowp 1.6s ease-in-out infinite}
+@keyframes glowp{50%{filter:drop-shadow(0 0 7px currentColor)}}
+
+@media (max-width:1180px){
+  body{overflow:auto}
+  #ws{display:block;height:auto;min-height:100%;padding-bottom:20px}
+  .wsgrid{grid-template-columns:260px minmax(0,1fr);margin:10px 0}
+  .wsgrid .right{grid-column:1/-1}
+  .pane{max-height:none;overflow:visible}
+  .bottom{grid-template-columns:1fr 1fr;height:auto}
+  .bblock{max-height:300px}
+  #ws.collapsed .bottom{display:none}
+  .ibody{max-height:280px}
+}
+@media (max-width:760px){
+  .cards{grid-template-columns:1fr}
+  .wsgrid{grid-template-columns:1fr}
+  .bottom{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+.cards{max-width:1180px}
+#stageWrap .t.big{font-size:12px}
+table.t td.on{color:#e11d48;font-weight:800}
+table.t tr.pick{cursor:pointer}table.t tr.pick:hover td,table.t tr.pick:focus td{background:#f1f5f9}
+table.t tr.wrong td{background:#ffe4e6}
+table.cmt{max-width:420px;margin-top:8px}
+td.cm{font-weight:800;font-size:15px}td.cm.good{color:var(--ok)}td.cm.bad{color:var(--bad)}
+h4.mini{margin:16px 0 2px;font-size:13px}
+pre{margin:2px 0 8px;white-space:pre-wrap}
+pre.code{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px}
+.mut{color:var(--muted);font-size:10.5px}
+.verdict{font-size:22px;font-weight:800;margin:4px 0}.verdict.bad{color:var(--bad)}.verdict.ok{color:var(--ok)}
+button.pill{cursor:pointer}
+</style>
+</head>
+<body>
+<!-- ================= LANDING ================= -->
+<div id="landing">
+  <div class="hero">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="#22d3ee" stroke-width="1.5"/><circle cx="15" cy="15" r="4" fill="#22d3ee"/><circle cx="6" cy="9" r="2.2" fill="#a78bfa"/><circle cx="24" cy="10" r="2.2" fill="#fbbf24"/><circle cx="21" cy="24" r="2.2" fill="#fb7185"/><path d="M15 15 6 9M15 15l9-5M15 15l6 9" stroke="#8fa0c8" stroke-width="1"/></svg>
+      Interactive AI Laboratory
+    </div>
+    <h1>Bayesian Reasoning Playground</h1>
+    <p>Four classification problems solved by Naive Bayes from scratch. Set the evidence, watch each clue push the belief one way or the other, and see how the final probability is built.</p>
+    <div class="threeq">
+      <div><b>1</b>What does the system know?</div>
+      <div><b>2</b>How does it reason?</div>
+      <div><b>3</b>Why did it reach this conclusion?</div>
+    </div>
+  </div>
+  <div class="cards" id="cards"></div>
+  <div class="foot">Everything runs locally in this one file: no network, no libraries. Each lab learns from 24 training records and is checked on 8 test records.</div>
+</div>
+
+<!-- ================= WORKSPACE ================= -->
+<div id="ws" hidden>
+  <header class="wsbar">
+    <button class="back" id="btnBack" title="Back to the lab menu">← Lab menu</button>
+    <div class="wstitle"><span class="dot"></span><span id="wsTitle"></span></div>
+    <div class="pills" id="pills"><button data-v="classify">Classify</button><button data-v="data">Training data</button><button data-v="audit">Test audit</button></div>
+    <div class="transport">
+      <div class="prog"><div class="lbl" id="progLbl">Ready</div><div class="bar"><i id="progBar"></i></div></div>
+      <button class="btn primary" id="btnRun" title="Run the reasoning (or resume)">▶ Run</button>
+      <button class="btn" id="btnPause" title="Pause automatic playback">⏸ Pause</button>
+      <button class="btn" id="btnStep" title="Advance exactly one reasoning step">⏭ Step</button>
+      <button class="btn" id="btnReset" title="Clear the reasoning and start over">↺ Reset</button>
+      <select class="speed" id="speed" title="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+    </div>
+  </header>
+
+  <div class="wsgrid">
+    <aside class="pane left"><h3>Scenario controls</h3><div id="controls"></div></aside>
+    <main class="pane center"><h3>Visual simulation</h3><div id="stageWrap"></div></main>
+    <aside class="pane right">
+      <h3>Reasoning inspector</h3>
+      <section class="isec"><h4>Facts &amp; observations</h4><div class="ibody" id="i-facts"></div></section>
+      <section class="isec"><h4>Priors · likelihoods</h4><div class="ibody" id="i-rules"></div></section>
+      <section class="isec"><h4>Step-by-step trace</h4><div class="ibody" id="i-trace"></div></section>
+      <section class="isec"><h4>Intermediate calculations</h4><div class="ibody" id="i-calc"></div></section>
+      <section class="isec"><h4>Conclusion</h4><div class="ibody" id="i-verdict"></div></section>
+    </aside>
+  </div>
+
+  <section class="bwrap">
+    <button class="btn sm ghost btoggle" id="btnBottom" title="Collapse or expand the results panel">▾ Results</button>
+    <div class="bottom">
+      <div class="bblock"><h4>Results &amp; metrics</h4><div id="r-results"></div></div>
+      <div class="bblock"><h4>Plain-language explanation</h4><div id="r-explain" class="explain"></div></div>
+      <div class="bblock"><h4>Know · Reason · Conclude</h4><div id="r-qa" class="qa"></div></div>
+      <div class="bblock"><h4>Key concepts</h4><div id="r-concepts" class="concepts"></div></div>
+    </div>
+  </section>
+</div>
+<div id="tip" role="tooltip"></div>
+<script>
+'use strict';
+/* ========== 1. DATA ========== */
+const rowsOf=(s,split)=>s.trim().split(/\s+/).map(w=>split(w));
+const words=(dict)=>w=>w.split('').map((c,i)=>dict[i][c]);
+const bits=w=>({x:w.slice(0,6).split('').map(Number),p:w[6]==='1'});
+
+const DW=[{r:'rain',f:'fog',c:'clear'},{h:'high',m:'medium',l:'low'},{l:'long',m:'medium',s:'short'},{v:'van',b:'bike',t:'truck'},{r:'regular',e:'express'},{d:'weekday',e:'weekend'}];
+const delRow=w=>({x:words(DW)(w.slice(0,6)),p:w[6]==='1'});
+const DEL_TRAIN=`rhlvrd1 rhmbed1 fmltrd1 rmltee1 chlvrd1 fhmbre1 rlltre1 cmlbed1 fhlved1 rmmvre1
+ clsbrd0 clmved0 cmsvrd0 flsbee0 clltre0 rlsvee0 cmmted0 fmsvrd0 clstee0 rmsbrd0 flmved0 cmsbee0 rlmtrd0 fmmtre0`;
+const DEL_TEST=`rhltrd1 fhmvee1 chlbrd1 rmlvee1 clsvrd0 flmbed0 rlstee0 cmmvre0`;
+
+const FW=[{G:'golden',y:'yellow',g:'green'},{f:'firm',m:'medium',s:'soft'},{l:'large',m:'medium',s:'small'},{n:'none',f:'few',y:'many'},{h:'high',m:'medium',l:'low'}];
+const fruitRow=w=>({x:words(FW)(w.slice(0,5)),p:w[5]==='1'});
+const FRU_TRAIN=`Gflnh1 yfmnh1 Gmlfh1 yflfm1 Gfmfh1 ymlnm1 Gfsnh1 yfmfm1 Gmmnh1 yflnh1 Gflfm1 ymmnh1
+ gssyl0 gmsfl0 ysmym0 gsmfl0 ymsyl0 gfsfm0 yssfl0 gmmyl0 yslym0 gssnl0 ymmym0 gmlfl0`;
+const FRU_TEST=`Gflnh1 yfmfh1 Gmsnh1 ymlnm1 gssyl0 ysmyl0 gmlfl0 ymsym0`;
+
+const MAC_TRAIN=`1110111 1101111 1011101 0110111 1100101 0101111 1010011 1111111 0011101 1101011 0110011 1001101
+ 0000000 0000100 0100000 1000000 0010000 0001000 0100010 1000100 0000010 0010100 0101000 1001000`;
+const MAC_TEST=`1111111 1011101 0110111 1100011 0000000 0100000 1000100 0011000`;
+const NET_TRAIN=`1110111 1101111 1011101 0111111 1100101 0111011 1010111 1111111 0101111 1110011 1001111 0110101
+ 0000000 0010000 0001000 1000000 0100000 0000100 0001010 0100000 0010010 1001000 0000010 0011000`;
+const NET_TEST=`1111111 1011101 0110111 1101011 0000000 0010010 1001000 0100000`;
+
+const bin=(key,name,phrase,off)=>({key,name,values:['0','1'],labels:[off,phrase]});
+const cat=(key,name,values)=>({key,name,values,labels:values});
+const toS=r=>({x:r.x.map(String),p:r.p});
+
+const PROBLEMS={
+ delivery:{id:'delivery',title:'Delivery Delay Prediction',short:'Delivery',color:'#2563eb',
+  noun:'route',pos:'Late',neg:'On time',posKey:'late',negKey:'on_time',
+  blurb:'Will this route arrive late? Six route attributes with two or three text values each.',
+  store:'Long-form table: one row per class, attribute and category.',
+  features:[cat('weather','Weather',['clear','fog','rain']),cat('traffic','Traffic',['low','medium','high']),cat('distance_band','Distance',['short','medium','long']),
+   cat('vehicle_type','Vehicle',['bike','van','truck']),cat('service_level','Service',['regular','express']),cat('day_type','Day',['weekday','weekend'])],
+  train:rowsOf(DEL_TRAIN,delRow),test:rowsOf(DEL_TEST,delRow)},
+ fruit:{id:'fruit',title:'Fruit Quality Grading',short:'Fruit',color:'#b45309',
+  noun:'fruit',pos:'Grade A',neg:'Grade B',posKey:'grade_a',negKey:'grade_b',
+  blurb:'Is this sample Grade A or Grade B? Inspect colour, firmness, size, blemishes and sugar.',
+  store:'Nested dictionary: tree[grade][property][value].',
+  features:[cat('skin_color','Skin colour',['green','yellow','golden']),cat('firmness','Firmness',['soft','medium','firm']),cat('size_group','Size',['small','medium','large']),
+   cat('blemish_level','Blemishes',['none','few','many']),cat('sugar_level','Sugar',['low','medium','high'])],
+  train:rowsOf(FRU_TRAIN,fruitRow),test:rowsOf(FRU_TEST,fruitRow)},
+ machine:{id:'machine',title:'Machine Fault Detection',short:'Machine',color:'#7c3aed',
+  noun:'inspection',pos:'Fault',neg:'Normal',posKey:'fault',negKey:'normal',
+  blurb:'Fault or normal? Six yes/no sensor indicators from one machine inspection.',
+  store:'Matrix of classes × (feature, value) columns.',
+  features:[bin('high_temperature','Temperature','too high','safe'),bin('strong_vibration','Vibration','strong','usual'),bin('low_pressure','Pressure','low','in range'),
+   bin('low_oil_level','Oil level','low','fine'),bin('warning_light_on','Warning light','on','off'),bin('unusual_noise','Noise','unusual','normal')],
+  train:rowsOf(MAC_TRAIN,bits).map(toS),test:rowsOf(MAC_TEST,bits).map(toS)},
+ network:{id:'network',title:'Network Access Screening',short:'Network',color:'#0e7490',
+  noun:'access',pos:'Intrusion',neg:'Legitimate',posKey:'intrusion',negKey:'legitimate',
+  blurb:'Intrusion or legitimate? Six binary security signals.',
+  store:'Only θ = P(signal = 1 | class); absence uses 1 − θ.',
+  features:[bin('failed_logins','Failed logins','repeated','none'),bin('unusual_port','Port','unusual','usual'),bin('large_transfer','Outbound transfer','large','small'),
+   bin('new_device','Device','new','known'),bin('encrypted_payload','Payload','uninspectable','inspectable'),bin('off_hours','Time','off hours','work hours')],
+  train:rowsOf(NET_TRAIN,bits).map(toS),test:rowsOf(NET_TEST,bits).map(toS)}
+};
+
+/* ========== 2. NAIVE BAYES ENGINE ========== */
+/* rows: [{x:[...], p:bool}]  — K_j is fixed by the feature definition (same as the training set) */
+function fit(P,rows,alpha,priorOverride){
+  const n=[0,0];rows.forEach(r=>n[r.p?0:1]++);
+  const N=n[0]+n[1];
+  const prior=priorOverride==null?(N?[n[0]/N,n[1]/N]:[.5,.5]):[priorOverride,1-priorOverride];
+  const table=P.features.map((f,j)=>f.values.map(v=>[0,1].map(c=>{
+    let k=0;rows.forEach(r=>{if((r.p?0:1)===c&&r.x[j]===v)k++;});
+    const den=n[c]+alpha*f.values.length;
+    return {k,n:n[c],K:f.values.length,p:den?(k+alpha)/den:0};
+  })));
+  return {n,N,prior,table,alpha};
+}
+function score(P,M,x,opts={}){
+  const use=opts.use||P.features.map(()=>true);
+  const logs=[Math.log(M.prior[0]),Math.log(M.prior[1])];
+  const terms=[];
+  P.features.forEach((f,j)=>{
+    const i=f.values.indexOf(x[j]);
+    const c=M.table[j][i];
+    const on=use[j];
+    terms.push({j,i,on,p:[c[0].p,c[1].p],cell:c});
+    if(on){logs[0]+=Math.log(c[0].p);logs[1]+=Math.log(c[1].p);}
+  });
+  return {logs,terms,post:posterior(logs)};
+}
+function posterior(l){
+  const m=Math.max(l[0],l[1]);
+  if(m===-Infinity||Number.isNaN(m))return null;           // both classes impossible
+  const a=Math.exp(l[0]-m),b=Math.exp(l[1]-m);
+  return [a/(a+b),b/(a+b)];
+}
+const decide=(post,th=.5)=>post===null?true:post[0]>=th-1e-12; // tie → first class
+function audit(P,M,opts={},th=.5){
+  let tp=0,fp=0,fn=0,tn=0;
+  const rows=P.test.map(r=>{const s=score(P,M,r.x,opts),g=decide(s.post,th);
+    if(g&&r.p)tp++;else if(g)fp++;else if(r.p)fn++;else tn++;return {r,s,g};});
+  const d=(a,b)=>b?a/b:0;
+  return {rows,tp,fp,fn,tn,acc:d(tp+tn,tp+fp+fn+tn),far:d(fp,fp+tn),fdr:d(fp,tp+fp),recall:d(tp,tp+fn),precision:d(tp,tp+fp)};
+}
+/* ========== 3. HELPERS ========== */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const NS='http://www.w3.org/2000/svg';
+function S(tag,a,parent){const n=document.createElementNS(NS,tag);
+  for(const k in a||{}){if(a[k]==null)continue;if(k==='text')n.textContent=a[k];else if(k==='style')n.style.cssText=a[k];else n.setAttribute(k,a[k]);}
+  if(parent)parent.appendChild(n);return n;}
+function H(tag,a,...kids){const n=document.createElement(tag);
+  for(const k in a||{}){const v=a[k];if(v==null||v===false)continue;
+    if(k==='html')n.innerHTML=v;else if(k.slice(0,2)==='on')n.addEventListener(k.slice(2),v);else if(k==='style')n.style.cssText=v;else n.setAttribute(k,v===true?'':v);}
+  for(const c of kids.flat(3)){if(c==null||c===false)continue;n.append(c.nodeType?c:document.createTextNode(String(c)));}return n;}
+const hue=c=>(c===0)===(P.id==='fruit');
+const solid=c=>hue(c)?'#059669':'#e11d48';
+const soft=c=>hue(c)?'#34d399':'#fb7185';
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const pct=(x,d=1)=>d&&x>.9995&&x<1?'>99.9%':d&&x<.0005&&x>0?'<0.1%':(x*100).toFixed(d)+'%';
+const num=x=>x===-Infinity?'−∞':x.toFixed(4).replace('-','−');
+const times=r=>r===Infinity?'×∞':r>=100?'×'+r.toFixed(0):'×'+r.toFixed(2);
+
+const GLOSS={
+ 'Prior':'P(C): how likely each class is before looking at any evidence. Here, its share of the training rows.',
+ 'Likelihood':'P(evidence | class): how often this value appears among training rows of that class.',
+ 'Posterior':'P(class | evidence): the updated belief after all the evidence is in.',
+ "Bayes' rule":'P(C | x) = P(C) · P(x | C) ÷ P(x).',
+ 'Naive assumption':'Features are treated as independent once the class is known, so their likelihoods are simply multiplied.',
+ 'Laplace smoothing':'Add α to every count so that a value never seen in a class does not get probability zero.',
+ 'Log-score':'log P(C) + Σ log P(xⱼ | C). Adding logs avoids multiplying many tiny numbers.',
+ 'Likelihood ratio':'P(x | positive) ÷ P(x | negative). Above 1 pushes toward the positive class, below 1 away from it.',
+ 'Log-odds':'log of P(positive) ÷ P(negative). Each piece of evidence adds its log likelihood ratio.',
+ 'Normalisation':'Dividing each class score by their total so the posteriors add to 100%.',
+ 'Confusion matrix':'Counts of every actual and predicted class pair on the test set.',
+ 'False-alarm rate':'FP ÷ (FP + TN): the share of truly negative records that were flagged positive.',
+ 'Decision threshold':'The posterior needed to call the positive class. 50% picks the more probable class.'
+};
+const T=(k,label)=>H('span',{class:'term',tabindex:0,'data-tip':GLOSS[k]},label||k);
+
+/* ========== 4. STATE ========== */
+let P=null,st=null,timer=null;
+const SAVE={};
+function freshState(P){return {view:'classify',x:P.test[0].x.slice(),actual:P.test[0].p,sel:0,alpha:1,prior:null,th:.5,
+  use:P.features.map(()=>true),off:new Set(),flip:new Set(),step:0};}
+const trainRows=()=>P.train.map((r,i)=>({x:r.x,p:st.flip.has(i)?!r.p:r.p,i})).filter(r=>!st.off.has(r.i));
+const model=()=>fit(P,trainRows(),st.alpha,st.prior);
+const opts=()=>({use:st.use});
+const nSteps=()=>P.features.length+3;          // prior, each feature, normalise, decide
+const clsName=c=>c===0?P.pos:P.neg;
+const valLabel=(j,v)=>P.features[j].labels[P.features[j].values.indexOf(v)];
+
+/* ========== 5. SCENES (all drawn in SVG) ========== */
+const txt=(g,x,y,t,a={})=>S('text',{x,y,text:t,'font-size':12,'text-anchor':'middle',...a},g);
+const rect=(g,x,y,w,h,fill,a={})=>S('rect',{x,y,width:w,height:h,fill,...a},g);
+const circ=(g,x,y,r,fill,a={})=>S('circle',{cx:x,cy:y,r,fill,...a},g);
+const line=(g,x1,y1,x2,y2,stroke,w=2,a={})=>S('line',{x1,y1,x2,y2,stroke,'stroke-width':w,'stroke-linecap':'round',...a},g);
+const path=(g,d,a)=>S('path',{d,...a},g);
+const cap=(g,x,y,title,val,hot)=>{txt(g,x,y,title,{class:'dim','font-size':10.5});txt(g,x,y+15,val,{'font-weight':700,fill:hot?'#e11d48':'#0f172a'});};
+
+const SCENE={
+ delivery(g,v){
+  const [wx,tr,dist,veh,svc,day]=v;
+  rect(g,0,0,920,200,wx==='clear'?'#eff6ff':'#eef1f6',{rx:12});
+  if(wx==='clear'){circ(g,70,48,20,'#fbbf24');for(let a=0;a<8;a++){const c=Math.cos(a*Math.PI/4),s=Math.sin(a*Math.PI/4);line(g,70+27*c,48+27*s,70+36*c,48+36*s,'#f59e0b',3);}}
+  else{[[55,48,18],[80,40,24],[106,50,17]].forEach(c=>circ(g,c[0],c[1],c[2],'#94a3b8'));}
+  if(wx==='rain')for(let i=0;i<26;i++)line(g,30+i*33,75+(i%3)*16,23+i*33,92+(i%3)*16,'#3b82f6',2,{class:'flowdash'});
+  if(wx==='fog')for(let i=0;i<5;i++)line(g,40+i*30,72+i*20,640+i*55,72+i*20,'#cbd5e1',9,{opacity:.75});
+  rect(g,20,140,880,34,'#475569',{rx:6});line(g,32,157,888,157,'#fde68a',2,{'stroke-dasharray':'14 12'});
+  rect(g,30,100,52,40,'#64748b');path(g,'M26 100L56 80L86 100Z',{fill:'#334155'});txt(g,56,190,'depot',{class:'dim'});
+  const hx={short:400,medium:620,long:844}[dist];
+  rect(g,hx-22,108,44,32,'#f59e0b');path(g,`M${hx-28} 108L${hx} 86L${hx+28} 108Z`,{fill:'#b45309'});txt(g,hx,190,dist+' distance',{'font-weight':700});
+  const n={low:1,medium:3,high:6}[tr];
+  for(let i=0;i<n;i++){const x=240+i*((hx-290)/n);rect(g,x,146,30,14,i%2?'#f87171':'#cbd5e1',{rx:4});circ(g,x+7,162,4,'#0f172a');circ(g,x+23,162,4,'#0f172a');}
+  const V=S('g',{transform:'translate(112,106)'},g);
+  if(veh==='bike'){[10,56].forEach(x=>circ(V,x,30,12,'none',{stroke:'#0f172a','stroke-width':3}));path(V,'M10 30L26 12L42 30H10M26 12H48L56 30M42 30L50 6H60',{fill:'none',stroke:'#2563eb','stroke-width':3});}
+  else{const w=veh==='truck'?70:52;rect(V,0,veh==='truck'?-2:8,w,veh==='truck'?32:24,'#2563eb',{rx:4});rect(V,w+2,10,22,20,'#60a5fa',{rx:5});[14,w+10].forEach(x=>circ(V,x,34,7,'#0f172a'));}
+  if(svc==='express')[8,18,28].forEach(y=>line(g,88,104+y,106,104+y,'#e11d48',3));
+  cap(g,230,22,'WEATHER',wx,wx!=='clear');cap(g,350,22,'TRAFFIC',tr,tr==='high');cap(g,470,22,'DISTANCE',dist,dist==='long');
+  cap(g,590,22,'VEHICLE',veh);cap(g,710,22,'SERVICE',svc);cap(g,830,22,'DAY',day);
+ },
+ fruit(g,v){
+  const [col,firm,size,blem,sug]=v;
+  rect(g,0,0,920,200,'#fffbeb',{rx:12});
+  const fill={green:'#84cc16',yellow:'#fde047',golden:'#f59e0b'}[col],r={small:42,medium:60,large:78}[size];
+  S('ellipse',{cx:170,cy:184,rx:r,ry:8,fill:'#0f172a',opacity:.1},g);
+  circ(g,170,180-r,r,fill,{stroke:'#92400e','stroke-width':firm==='firm'?4:firm==='medium'?2.5:1.5,'stroke-dasharray':firm==='soft'?'5 5':null});
+  path(g,`M170 ${182-2*r}q2 -12 12 -16`,{fill:'none',stroke:'#78350f','stroke-width':4});
+  S('ellipse',{cx:190,cy:174-2*r,rx:13,ry:6,fill:'#16a34a',transform:`rotate(-25 190 ${174-2*r})`},g);
+  circ(g,170-r*.38,180-r*1.4,r*.14,'#fff',{opacity:.6});
+  const spots={none:0,few:3,many:10}[blem];
+  for(let i=0;i<spots;i++){const a=i*2.4,d=r*(.25+.6*((i*7)%10)/10);circ(g,170+d*Math.cos(a),180-r+d*Math.sin(a),3+(i%3),'#78350f',{opacity:.75});}
+  cap(g,340,66,'SKIN COLOUR',col,col==='green');cap(g,460,66,'FIRMNESS',firm,firm==='soft');cap(g,570,66,'SIZE',size);
+  cap(g,680,66,'BLEMISHES',blem,blem==='many');cap(g,800,66,'SUGAR',sug,sug==='low');
+  const n={low:1,medium:2,high:3}[sug];
+  for(let i=0;i<3;i++)rect(g,768+i*23,108,18,18,i<n?'#f59e0b':'none',{stroke:i<n?'#b45309':'#cbd5e1','stroke-width':2,rx:3});
+ },
+ machine(g,v){
+  const on=v.map(x=>x==='1');
+  rect(g,0,0,920,200,'#f8fafc',{rx:12});
+  const names=['TEMPERATURE','VIBRATION','PRESSURE','OIL LEVEL','WARNING LIGHT','NOISE'],words=[['safe','too high'],['usual','strong'],['in range','low'],['fine','low'],['off','on'],['normal','unusual']];
+  const X=i=>85+i*150;
+  rect(g,X(0)-7,30,14,90,'#fff',{stroke:'#64748b','stroke-width':2,rx:7});const h=on[0]?78:34;rect(g,X(0)-4,118-h,8,h,on[0]?'#e11d48':'#2563eb');circ(g,X(0),126,15,on[0]?'#e11d48':'#2563eb');
+  const gear=S('g',{class:on[1]?'pulse':null},g);
+  for(let a=0;a<8;a++)rect(gear,X(1)-7,42,14,20,'#64748b',{transform:`rotate(${a*45} ${X(1)} 90)`,rx:3});
+  circ(gear,X(1),90,34,'#94a3b8');circ(gear,X(1),90,12,'#f8fafc');
+  if(on[1])[-1,1].forEach(s=>[52,62].forEach(d=>path(g,`M${X(1)+s*d} 66q${s*10} 24 0 48`,{fill:'none',stroke:'#e11d48','stroke-width':3,class:'pulse'})));
+  circ(g,X(2),90,44,'#fff',{stroke:'#64748b','stroke-width':3});path(g,`M${X(2)-34} 110A39 39 0 0 1 ${X(2)-30} 65`,{fill:'none',stroke:'#e11d48','stroke-width':6});
+  line(g,X(2),90,X(2)+(on[2]?-30:14),on[2]?78:56,'#0f172a',3);circ(g,X(2),90,5,'#0f172a');
+  rect(g,X(3)-30,46,60,84,'#fff',{stroke:'#64748b','stroke-width':2,rx:8});const o=on[3]?16:58;rect(g,X(3)-27,127-o,54,o,on[3]?'#e11d48':'#d97706',{rx:4});
+  circ(g,X(4),86,30,on[4]?'#f59e0b':'#e2e8f0',{stroke:'#64748b','stroke-width':3,class:on[4]?'pulse':null});rect(g,X(4)-18,116,36,14,'#64748b',{rx:3});
+  path(g,`M${X(5)-30} 76h14l18 -18v60l-18 -18h-14Z`,{fill:'#64748b'});
+  (on[5]?[14,26,38]:[14]).forEach(d=>path(g,`M${X(5)+8+d*.6} ${88-d}q${d*.7} ${d} 0 ${2*d}`,{fill:'none',stroke:on[5]?'#e11d48':'#94a3b8','stroke-width':3}));
+  names.forEach((n,i)=>cap(g,X(i),160,n,words[i][+on[i]],on[i]));
+ },
+ network(g,v){
+  const on=v.map(x=>x==='1'),c=i=>on[i]?'#e11d48':'#64748b';
+  rect(g,0,0,920,200,'#f0f9ff',{rx:12});
+  line(g,130,100,805,100,c(1),3,{class:'flowdash'});
+  /* device */
+  rect(g,30,58,100,64,'#fff',{stroke:c(3),'stroke-width':3,rx:8});path(g,'M14 134h132l-10 -12H24Z',{fill:c(3)});txt(g,80,98,on[3]?'?':'✓',{'font-size':28,'font-weight':800,fill:c(3)});
+  /* login attempts */
+  rect(g,172,80,76,40,'#fff',{stroke:c(0),'stroke-width':3,rx:8});txt(g,210,107,on[0]?'✗✗✗':'✓',{'font-size':18,'font-weight':800,fill:c(0)});
+  /* transfer size */
+  const z=on[2]?58:30;rect(g,330-z/2,100-z/2,z,z,c(2),{rx:6});path(g,'M318 100h22m-8 -8l8 8l-8 8',{fill:'none',stroke:'#fff','stroke-width':3});
+  /* payload */
+  rect(g,430,80,40,40,'#fff',{stroke:c(4),'stroke-width':3,rx:8});rect(g,440,98,20,14,c(4),{rx:2});
+  path(g,on[4]?'M443 98v-5a7 7 0 0 1 14 0v5':'M443 98v-5a7 7 0 0 1 14 0',{fill:'none',stroke:c(4),'stroke-width':3});
+  rect(g,540,48,26,104,'#fb923c',{rx:4});[74,100,126].forEach(y=>line(g,540,y,566,y,'#fff',2));txt(g,553,40,'firewall',{class:'dim'});
+  /* port */
+  circ(g,650,100,24,'#fff',{stroke:c(1),'stroke-width':3});txt(g,650,104,on[1]?':4444':':443',{'font-weight':800,fill:c(1),'font-size':11});
+  /* time of day */
+  if(on[5]){circ(g,740,50,16,'#6366f1');circ(g,748,44,14,'#f0f9ff');}else circ(g,740,50,14,'#fbbf24');
+  [0,1,2].forEach(i=>{rect(g,805,55+i*32,95,27,'#334155',{rx:5});circ(g,821,68+i*32,4,'#34d399');});
+  [['DEVICE',3,80,['known','new']],['LOGINS',0,210,['ok','failed']],['TRANSFER',2,330,['small','large']],['PAYLOAD',4,450,['inspectable','encrypted']],['PORT',1,650,['usual','unusual']],['TIME',5,740,['work hours','off hours']]]
+   .forEach(d=>cap(g,d[2],170,d[0],d[3][+on[d[1]]],on[d[1]]));
+ }
+};
+
+/* ========== 6. STAGE ========== */
+function drawStage(M,R){
+  const k=P.features.length,W=$('#stageWrap');W.innerHTML='';
+  const rowH=32,top=262,H_=top+(k+1)*rowH+132;
+  const svg=S('svg',{class:'stage',viewBox:`0 0 920 ${H_}`,role:'img','aria-label':`${P.title}: scene, evidence chart and posterior`},W);
+  SCENE[P.id](S('g',null,svg),st.x);
+  txt(svg,12,228,'How each clue moves the belief (log-odds)',{'text-anchor':'start','font-weight':800,'font-size':14});
+  const mid=520,half=250;
+  txt(svg,mid-12,249,'◀ '+P.neg,{'text-anchor':'end','font-weight':700,fill:solid(1)});
+  txt(svg,mid+12,249,P.pos+' ▶',{'text-anchor':'start','font-weight':700,fill:solid(0)});
+  const LO=p=>Math.log(p[0])-Math.log(p[1]);
+  const prior=LO(M.prior);
+  const deltas=R.terms.map(t=>t.on?LO(t.p):0);
+  let acc=prior,mx=2;const cum=[prior];
+  deltas.forEach(d=>{acc+=d;cum.push(acc);});
+  cum.forEach(c=>{if(Number.isFinite(c))mx=Math.max(mx,Math.abs(c));});
+  const X=v=>mid+clamp(Number.isNaN(v)?0:v/(mx*1.05),-1,1)*half;
+  line(svg,mid,256,mid,top+(k+1)*rowH,'#94a3b8',1,{'stroke-dasharray':'3 4'});
+  for(let i=0;i<=k;i++){
+    const y=top+i*rowH,shown=st.step>i,cur=st.step===i+1,j=i-1;
+    rect(svg,4,y,912,rowH-3,cur?'#fef9c3':i%2?'#fff':'#f8fafc',{rx:6});
+    const name=i===0?'Prior belief':`${P.features[j].name}: ${valLabel(j,st.x[j])}`;
+    txt(svg,14,y+19,name,{'text-anchor':'start','font-weight':600,opacity:i&&!st.use[j]?.4:1});
+    if(!shown){txt(svg,906,y+19,'waiting',{'text-anchor':'end',class:'dim'});continue;}
+    if(i&&!st.use[j]){txt(svg,906,y+19,'ignored',{'text-anchor':'end',fill:'#64748b','font-weight':700});
+      line(svg,X(prior),y+3,X(prior),y+25,'#94a3b8',3);continue;}
+    const a=i?cum[i-1]:0,b=cum[i],d=i?deltas[j]:prior;
+    const x1=X(a),x2=X(b),col=d>0?soft(0):d<0?soft(1):'#94a3b8';
+    rect(svg,Math.min(x1,x2),y+5,Math.max(3,Math.abs(x2-x1)),19,col,{rx:4});
+    txt(svg,906,y+19,i===0?`${pct(M.prior[0],0)} : ${pct(M.prior[1],0)}`:times(Math.exp(d))+(d>0?' toward '+P.pos:d<0?' → '+times(Math.exp(-d)).slice(1)+'× '+P.neg:' neutral'),
+      {'text-anchor':'end','font-weight':700,'font-size':11.5});
+  }
+  const y=top+(k+1)*rowH+16,done=st.step>k+1;
+  txt(svg,12,y+12,'Posterior',{'text-anchor':'start','font-weight':800,'font-size':14});
+  rect(svg,12,y+22,896,38,'#f1f5f9',{rx:9});
+  if(done&&R.post){
+    const w=896*R.post[0];
+    rect(svg,12,y+22,w,38,soft(0),{rx:Math.min(9,w/2)});rect(svg,12+w,y+22,896-w,38,soft(1),{rx:Math.min(9,(896-w)/2)});
+    txt(svg,22,y+46,`${P.pos} ${pct(R.post[0])}`,{'text-anchor':'start','font-weight':800,'font-size':14});
+    txt(svg,898,y+46,`${P.neg} ${pct(R.post[1])}`,{'text-anchor':'end','font-weight':800,'font-size':14});
+    line(svg,12+896*st.th,y+17,12+896*st.th,y+65,'#0f172a',3);
+    txt(svg,clamp(12+896*st.th,60,860),y+80,'threshold '+pct(st.th,0),{class:'mut','font-size':11});
+  }else txt(svg,460,y+46,done?'Undefined: both classes have probability 0. Raise α above 0.':'press ▶ Run or ⏭ Step',{class:'mut'});
+  if(st.step>=nSteps()){
+    const g=decide(R.post,st.th);
+    rect(svg,678,210,238,26,solid(g?0:1),{rx:13});
+    txt(svg,797,228,'Decision: '+(g?P.pos:P.neg),{fill:'#fff','font-weight':800,'font-size':13});
+  }
+}
+
+/* ---------- training data & test audit views ---------- */
+function tableHead(extra){return H('tr',null,H('th',null,'#'),P.features.map(f=>H('th',null,f.name)),extra.map(e=>H('th',null,e)));}
+function drawData(){
+  const W=$('#stageWrap');W.innerHTML='';
+  W.append(H('div',{class:'note'},'Click a class label to flip it, or untick a row to remove it. Every probability is relearned at once.'),
+    H('table',{class:'t big'},tableHead(['Class','Use']),P.train.map((r,i)=>{const p=st.flip.has(i)?!r.p:r.p;
+      return H('tr',{class:st.off.has(i)?'lo':''},H('td',null,i+1),r.x.map((v,j)=>H('td',{class:v==='1'?'on':''},v)),
+        H('td',null,H('button',{class:'pill '+(p?'bad':'ok'),onclick:()=>{st.flip.has(i)?st.flip.delete(i):st.flip.add(i);changed();}},(p?P.pos:P.neg)+(st.flip.has(i)?' *':''))),
+        H('td',null,H('input',{type:'checkbox','aria-label':'use row '+(i+1),checked:!st.off.has(i),onchange:()=>{st.off.has(i)?st.off.delete(i):st.off.add(i);changed();}})));})));
+}
+function confusion(A){
+  const td=(v,good)=>H('td',{class:'cm '+(good?'good':v?'bad':'')},v);
+  return H('table',{class:'t cmt'},H('tr',null,H('th',null,'actual ↓ / predicted →'),H('th',null,P.pos),H('th',null,P.neg)),
+    H('tr',null,H('th',null,P.pos),td(A.tp,true),td(A.fn)),
+    H('tr',null,H('th',null,P.neg),td(A.fp),td(A.tn,true)));
+}
+function drawAudit(A){
+  const W=$('#stageWrap');W.innerHTML='';
+  W.append(H('div',{class:'note'},'All eight test records, scored with the current settings. Click a row to open it in the step-by-step view.'),
+    H('table',{class:'t big'},tableHead(['Actual','Predicted','P('+P.pos+')']),A.rows.map((o,i)=>H('tr',{class:'pick'+(o.g!==o.r.p?' wrong':''),tabindex:0,onclick:()=>{pick(i);setView('classify');},
+      onkeydown:e=>{if(e.key==='Enter')e.target.click();}},H('td',null,'T'+(i+1)),o.r.x.map((v,j)=>H('td',{class:v==='1'?'on':''},v)),
+      H('td',null,o.r.p?P.pos:P.neg),H('td',null,H('b',null,(o.g?P.pos:P.neg)+(o.g===o.r.p?' ✓':' ✗'))),H('td',null,o.s.post?pct(o.s.post[0]):'n/a')))),
+    H('h4',{class:'mini'},T('Confusion matrix')),confusion(A));
+}
+
+/* ========== 7. INSPECTOR & RESULTS ========== */
+function inspector(M,R){
+  const k=P.features.length,s=st.step;
+  const fill=(id,...n)=>{const e=$(id);e.innerHTML='';e.append(...n.flat().filter(Boolean));};
+  fill('#i-facts',P.features.map((f,j)=>H('div',{class:'kv'},H('span',null,f.name),H('b',null,valLabel(j,st.x[j])+(st.use[j]?'':' (ignored)')))));
+  const cur=s>=2&&s<=k+1?s-2:null;
+  if(cur==null){
+    fill('#i-rules',H('p',{class:'hint'},P.store),H('table',{class:'t'},H('tr',null,['Evidence','P(x|'+P.pos+')','P(x|'+P.neg+')'].map(x=>H('th',null,x))),
+      R.terms.map(t=>H('tr',null,H('td',null,P.features[t.j].name+' = '+valLabel(t.j,st.x[t.j])),H('td',null,t.p[0].toFixed(3)),H('td',null,t.p[1].toFixed(3))))));
+  }else{
+    const f=P.features[cur];
+    fill('#i-rules',H('p',{class:'hint'},'Likelihood table for '+f.name+' (the highlighted row is what was observed)'),
+      H('table',{class:'t'},H('tr',null,['Value','P(·|'+P.pos+')','P(·|'+P.neg+')'].map(x=>H('th',null,x))),
+        f.values.map((v,i)=>H('tr',{class:v===st.x[cur]?'hi':''},H('td',null,f.labels[i]),M.table[cur][i].map(c=>H('td',null,c.p.toFixed(3),H('div',{class:'mut'},`${c.k}+${st.alpha} / ${c.n}+${st.alpha}·${c.K}`)))))));
+  }
+  const tr=[];
+  if(s>=1)tr.push(['info',`Start from the prior: ${pct(M.prior[0])} ${P.pos}, ${pct(M.prior[1])} ${P.neg}.`]);
+  R.terms.forEach((t,j)=>{if(s<j+2)return;const r=t.p[0]/t.p[1];
+    tr.push(!t.on?['info',`${P.features[j].name} ignored.`]
+      :[hue(r>1?0:1)?'fire':'elim',`${P.features[j].name} = ${valLabel(j,st.x[j])} is ${r>=1?times(r).slice(1)+'× as likely':times(1/r).slice(1)+'× less likely'} under ${P.pos} than under ${P.neg}.`]);});
+  if(s>=k+2)tr.push(['match',R.post?`Normalise the two scores: ${pct(R.post[0])} vs ${pct(R.post[1])}.`:'Both scores are zero, so there is nothing to normalise.']);
+  if(s>=k+3)tr.push(['final',`Decide ${decide(R.post,st.th)?P.pos:P.neg} (threshold ${pct(st.th,0)}).`]);
+  fill('#i-trace',tr.map((t,i)=>H('div',{class:'tr '+t[0]},H('span',{class:'n'},i+1),H('span',null,t[1]))));
+  $('#i-trace').scrollTop=1e6;
+  const calc=[0,1].map(c=>{
+    let sum=Math.log(M.prior[c]);const parts=[`log ${M.prior[c].toFixed(3)} = ${num(sum)}`];
+    R.terms.forEach((t,j)=>{if(s>=j+2&&t.on){sum+=Math.log(t.p[c]);parts.push(`+ log ${t.p[c].toFixed(3)}  ${P.features[j].name}`);}});
+    return H('div',null,H('b',null,clsName(c)),H('pre',{class:'mono'},parts.join('\n')+`\n= ${num(sum)}`));});
+  fill('#i-calc',s?calc:null);
+  const g=decide(R.post,st.th);
+  fill('#i-verdict',s>=nSteps()?[H('div',{class:'verdict '+(hue(g?0:1)?'ok':'bad')},g?P.pos:P.neg),
+    H('p',null,R.post?`Posterior ${pct(g?R.post[0]:R.post[1])}. `:'',st.actual==null?'This is a custom record, so there is no true label.':`Test label: ${st.actual?P.pos:P.neg} (${g===st.actual?'correct':'wrong'}).`)]:null);
+}
+const MC=(k,v,s,cls='')=>H('div',{class:'mc '+cls},H('div',{class:'k'},k),H('div',{class:'v'},v),s&&H('div',{class:'s'},s));
+function results(M,R,A){
+  const done=st.step>=nSteps()-1||st.view!=='classify';
+  const r=$('#r-results');r.innerHTML='';
+  r.append(H('div',{class:'mcards'},
+    MC('P('+P.pos+')',done&&R.post?pct(R.post[0]):'…','this record'),
+    MC('Test accuracy',pct(A.acc,0),`${A.tp+A.tn} of ${A.tp+A.tn+A.fp+A.fn}`,A.acc===1?'good':'bad'),
+    MC('False-alarm rate',pct(A.far,0),`FP ${A.fp} of ${A.fp+A.tn} negatives`,A.far?'bad':'good'),
+    MC('Recall',pct(A.recall,0),`${A.tp} of ${A.tp+A.fn} positives`),
+    MC('Training rows',M.N,`${M.n[0]} ${P.pos} · ${M.n[1]} ${P.neg}`)),
+    st.view==='classify'?confusion(A):'');
+  const e=$('#r-explain');e.innerHTML='';
+  const on=R.terms.filter(t=>t.on).map(t=>({t,w:Math.log(t.p[0]/t.p[1])})).sort((a,b)=>Math.abs(b.w)-Math.abs(a.w));
+  const say=t=>`${P.features[t.t.j].name.toLowerCase()} (${valLabel(t.t.j,st.x[t.t.j])})`;
+  if(!done)e.append(H('p',null,`Step through the clues to see how belief about this ${P.noun} changes.`));
+  else if(!R.post)e.append(H('p',null,'With α = 0, each class has seen zero cases of at least one clue, so both products are 0. This is the problem smoothing solves.'));
+  else{const g=decide(R.post,st.th);
+    e.append(H('p',null,`This ${P.noun} is classed as `,H('b',null,g?P.pos:P.neg),` with P(${P.pos}) = ${pct(R.post[0])}.`),
+      on.length?H('p',null,'The strongest clue is ',H('b',null,say(on[0])),`, which favours ${on[0].w>0?P.pos:P.neg}.`+(on[1]?` Next is ${say(on[1])}, favouring ${on[1].w>0?P.pos:P.neg}.`:'')):H('p',null,'All clues are ignored, so the posterior equals the prior.'));}
+  const q=$('#r-qa');q.innerHTML='';
+  [['What does it know?',`Priors and likelihoods counted from ${M.N} labelled rows.`],
+   ['How does it reason?',`Bayes' rule with the naive assumption: multiply the prior by one likelihood per clue, then normalise. α = ${st.alpha}.`],
+   ['Why this conclusion?',done&&R.post&&on.length?`${say(on[0])} carried the most weight (${times(Math.exp(Math.abs(on[0].w)))} toward ${on[0].w>0?P.pos:P.neg}).`:'Run the reasoning to find out.']]
+   .forEach(([a,b])=>q.append(H('div',null,H('b',null,a),b)));
+}
+
+/* ========== 8. CONTROLS ========== */
+function seg(items,cur,cb){return H('div',{class:'seg'},items.map(([v,l,cls])=>H('button',{class:(v===cur?'on ':'')+(cls||''),'aria-pressed':v===cur,onclick:()=>cb(v)},l)));}
+function slider(label,min,max,step,val,show,cb){
+  const out=H('b',null,show(val));
+  return H('div',{class:'field'},H('div',{class:'lbl'},H('span',null,label),out),H('input',{type:'range',min,max,step,value:val,'aria-label':label,oninput:e=>{const v=+e.target.value;out.textContent=show(v);cb(v);}}));
+}
+const sec=(t,...n)=>H('div',{class:'sec'},H('div',{class:'sh'},t),n);
+function controls(){
+  const C=$('#controls'),sc=C.parentElement.scrollTop;C.innerHTML='';
+  C.append(sec('Load a test record',seg(P.test.map((r,i)=>[i,'T'+(i+1)]),st.sel,v=>pick(v)),
+      H('div',{class:'row',style:'margin-top:8px'},H('button',{class:'btn sm',onclick:randomize},'🎲 Random record'))),
+    sec('Evidence',P.features.map((f,j)=>H('div',{class:'field'},
+      H('div',{class:'lbl'},H('b',null,f.name),H('label',{class:'tgl'},H('input',{type:'checkbox',checked:st.use[j],onchange:e=>{st.use[j]=e.target.checked;changed();}}),'use')),
+      seg(f.values.map((v,i)=>[v,f.labels[i]]),st.x[j],v=>{st.x[j]=v;st.sel=null;st.actual=null;changed(true);})))),
+    sec('Model',
+      slider('Smoothing α',0,3,.25,st.alpha,v=>String(v),v=>{st.alpha=v;refresh();}),
+      slider('Prior P('+P.pos+')',.01,.99,.01,st.prior??model().prior[0],v=>pct(v,0),v=>{st.prior=v;refresh();}),
+      H('button',{class:'btn sm',onclick:()=>{st.prior=null;changed();}},'Use learned prior'),
+      H('p',{class:'hint'},st.prior==null?'Prior is learned from the data.':'Prior is set by hand.'),
+      slider('Decision threshold',.05,.95,.05,st.th,v=>pct(v,0),v=>{st.th=v;refresh();})));
+  C.parentElement.scrollTop=sc;
+}
+
+/* ========== 9. PLAYBACK & ROUTING ========== */
+function refresh(){
+  const M=model(),R=score(P,M,st.x,opts()),A=audit(P,M,opts(),st.th);
+  if(st.view==='classify')drawStage(M,R);else if(st.view==='data')drawData();else drawAudit(A);
+  inspector(M,R);results(M,R,A);
+  const s=st.step,n=nSteps(),k=P.features.length;
+  $('#progBar').style.width=(100*s/n)+'%';
+  $('#progLbl').textContent=s===0?'Ready':s===1?'Step 1: prior':s<=k+1?`Step ${s}: ${P.features[s-2].name}`:s===k+2?`Step ${s}: normalise`:'Decision reached';
+  $$('#pills button').forEach(b=>b.classList.toggle('on',b.dataset.v===st.view));
+}
+function stop(){clearInterval(timer);timer=null;}
+function stepOnce(){if(st.view!=='classify')setView('classify');if(st.step<nSteps()){st.step++;refresh();}if(st.step>=nSteps())stop();}
+function run(){stop();if(st.step>=nSteps())st.step=0;stepOnce();timer=setInterval(stepOnce,900/+$('#speed').value);}
+/* settings changes keep a finished result on screen; a new record restarts */
+function changed(newRecord){stop();if(newRecord)st.step=0;controls();refresh();}
+function pick(i){st.sel=i;st.x=P.test[i].x.slice();st.actual=P.test[i].p;changed(true);}
+function randomize(){st.x=P.features.map(f=>f.values[Math.floor(Math.random()*f.values.length)]);st.sel=null;st.actual=null;changed(true);}
+function setView(v){stop();st.view=v;refresh();$('#stageWrap').parentElement.scrollTop=0;}
+function openLab(id){
+  stop();P=PROBLEMS[id];st=SAVE[id]||(SAVE[id]=freshState(P));
+  document.documentElement.style.setProperty('--accent',P.color);
+  $('#landing').hidden=true;$('#ws').hidden=false;
+  $('#wsTitle').textContent=P.title;
+  const c=$('#r-concepts');c.innerHTML='';c.append(...Object.keys(GLOSS).map(k=>T(k)));
+  controls();refresh();
+}
+const ART={delivery:'M40 110h240M70 110v-30h60v30M130 90h30l15 20M85 118a9 9 0 1 0 1 0M155 118a9 9 0 1 0 1 0M230 110V75l25-20 25 20v35',
+  fruit:'M160 62c-60-12-70 80 0 82 70-2 60-94 0-82zM160 62q2-20 18-28M172 44q26-14 36 4-20 14-36-4',
+  machine:'M110 90a34 34 0 1 0 68 0a34 34 0 1 0-68 0M132 90a12 12 0 1 0 24 0a12 12 0 1 0-24 0M144 40v16M144 124v16M94 90h16M178 90h16M109 55l12 12M167 113l12 12M179 55l-12 12M121 113l-12 12M232 90a26 26 0 1 0 52 0a26 26 0 1 0-52 0M258 90l-12-14',
+  network:'M50 65h60v44H50zM40 120h80M120 88h70M195 45v90M205 88h35M240 55h50v20h-50zM240 80h50v20h-50zM240 105h50v20h-50z'};
+function landing(){
+  stop();$('#landing').hidden=false;$('#ws').hidden=true;
+  const box=$('#cards');box.innerHTML='';
+  Object.values(PROBLEMS).forEach((p,i)=>{
+    const art=H('div',{class:'art',html:`<svg viewBox="0 0 320 170" aria-hidden="true"><path d="${ART[p.id]}" fill="none" stroke="${p.color}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`});
+    box.append(H('div',{class:'card',tabindex:0,role:'link',style:'--c:'+p.color,onclick:()=>location.hash='#/'+p.id,onkeydown:e=>{if(e.key==='Enter')location.hash='#/'+p.id;}},
+      art,H('div',{class:'body'},H('div',{class:'num'},'Problem '+(i+1)),H('h2',null,p.title),H('p',null,p.blurb),
+      H('div',{class:'tags'},[`${p.features.length} clues`,`${p.pos} / ${p.neg}`,'24 train · 8 test'].map(t=>H('span',{class:'tag'},t))),H('span',{class:'launch'},'Open lab →'))));
+  });
+}
+function route(){const m=location.hash.match(/^#\/(\w+)/);if(m&&PROBLEMS[m[1]])openLab(m[1]);else landing();}
+
+/* ========== 10. BOOT ========== */
+$('#btnBack').onclick=()=>{location.hash='';};
+$('#btnRun').onclick=run;$('#btnPause').onclick=stop;
+$('#btnStep').onclick=()=>{stop();stepOnce();};
+$('#btnReset').onclick=()=>{stop();const v=st.view;st=SAVE[P.id]=freshState(P);st.view=v;controls();refresh();};
+$('#speed').onchange=()=>{if(timer){clearInterval(timer);timer=setInterval(stepOnce,900/+$('#speed').value);}};
+$('#btnBottom').onclick=()=>{const c=$('#ws').classList.toggle('collapsed');$('#btnBottom').textContent=c?'▴ Results':'▾ Results';};
+$$('#pills button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+const tip=$('#tip');
+const showTip=e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.classList.remove('on');return;}
+  tip.textContent=t.dataset.tip;tip.classList.add('on');const r=t.getBoundingClientRect();
+  tip.style.left=clamp(r.left,8,innerWidth-300)+'px';tip.style.top=(r.top>110?r.top-tip.offsetHeight-8:r.bottom+8)+'px';};
+document.addEventListener('mouseover',showTip);document.addEventListener('focusin',showTip);
+window.addEventListener('hashchange',route);
+route();
+</script>
+</body>
+</html>
